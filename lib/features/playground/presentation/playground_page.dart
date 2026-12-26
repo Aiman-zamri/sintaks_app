@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -89,45 +90,156 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
   }
 
   void _saveSnippet() {
-    context.read<PlaygroundProvider>().addSnippet(
-          title: widget.snippetTitle ?? 'Java Playground Snippet',
-          code: _codeController.text,
-        );
+    final titleController = TextEditingController(
+      text: widget.snippetTitle ?? 'My Java Code Snippet',
+    );
 
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        content: GlassContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          borderRadius: BorderRadius.circular(16),
-          color: AppColors.emerald.withValues(alpha: 0.2),
-          borderGradient: LinearGradient(
-            colors: [
-              AppColors.emerald.withValues(alpha: 0.6),
-              AppColors.emerald.withValues(alpha: 0.1),
-            ],
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: Row(
-            children: [
-              const Icon(Icons.bookmark_added_rounded, color: AppColors.emerald, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Snippet saved to "My Saved Snippets"!',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: const EdgeInsets.all(26),
+                decoration: BoxDecoration(
+                  color: AppColors.background.withValues(alpha: 0.95),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.emerald.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(Icons.bookmark_add_rounded, color: AppColors.emerald, size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Save Code Snippet',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Give your Java snippet a title to save it to your collection and sync to Supabase.',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: titleController,
+                      style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 14),
+                      decoration: InputDecoration(
+                        labelText: 'Snippet Title',
+                        labelStyle: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+                        prefixIcon: const Icon(Icons.title_rounded, color: AppColors.electricCyan, size: 20),
+                        filled: true,
+                        fillColor: Colors.black.withValues(alpha: 0.25),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.electricCyan, width: 1.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          final title = titleController.text.trim();
+                          if (title.isNotEmpty) {
+                            context.read<PlaygroundProvider>().addSnippet(
+                                  title: title,
+                                  code: _codeController.text,
+                                );
+                            Navigator.of(context).pop();
+
+                            ScaffoldMessenger.of(context).clearSnackBars();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                backgroundColor: Colors.transparent,
+                                elevation: 0,
+                                content: GlassContainer(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  borderRadius: BorderRadius.circular(16),
+                                  color: AppColors.emerald.withValues(alpha: 0.25),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.bookmark_added_rounded, color: AppColors.emerald, size: 20),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'Snippet "$title" saved to My Saved Snippets!',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            color: Colors.white,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.emerald,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: Text(
+                          'Save Snippet',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

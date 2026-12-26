@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/playground_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
@@ -270,10 +271,27 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
       }
 
       if (mounted) {
-        context.read<UserProvider>().login(
-              name: _nameController.text.trim(),
-              email: _emailController.text.trim(),
-            );
+        final currentUser = SupabaseService.currentUser;
+        if (currentUser != null) {
+          await context.read<UserProvider>().loadUserProfile(
+                currentUser.id,
+                defaultName: _nameController.text.trim(),
+                defaultEmail: _emailController.text.trim(),
+              );
+          await context.read<PlaygroundProvider>().fetchSnippetsFromSupabase();
+        } else {
+          if (!_isLogin) {
+            context.read<UserProvider>().registerNewUser(
+                  name: _nameController.text.trim(),
+                  email: _emailController.text.trim(),
+                );
+          } else {
+            context.read<UserProvider>().login(
+                  name: _nameController.text.trim(),
+                  email: _emailController.text.trim(),
+                );
+          }
+        }
 
         Navigator.of(context).pushReplacement(
           PageRouteBuilder(

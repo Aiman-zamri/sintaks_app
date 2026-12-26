@@ -1,4 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/saved_snippet_model.dart';
+import '../models/user_profile_model.dart';
+import '../models/user_progress_model.dart';
 
 class SupabaseService {
   static SupabaseClient? get client {
@@ -10,6 +13,8 @@ class SupabaseService {
   }
 
   static bool get isInitialized => client != null;
+
+  static User? get currentUser => client?.auth.currentUser;
 
   /// Authenticate user via Supabase or fallback demo logic
   static Future<bool> signIn({
@@ -35,7 +40,6 @@ class SupabaseService {
         throw Exception(e.toString().replaceAll('Exception: ', ''));
       }
     } else {
-      // Demo delay for offline/testing mode
       await Future.delayed(const Duration(seconds: 1));
       if (email.contains('@') && password.length >= 6) {
         return true;
@@ -68,6 +72,9 @@ class SupabaseService {
               'avatar_emoji': '⚡',
               'total_xp': 450,
               'streak_days': 5,
+              'lessons_completed': 12,
+              'quizzes_won': 8,
+              'sound_enabled': true,
             });
           } catch (_) {
             // RLS or table missing fallback
@@ -95,7 +102,7 @@ class SupabaseService {
     }
   }
 
-  /// Send password reset email via Supabase or fallback demo logic
+  /// Send password reset email
   static Future<bool> resetPassword(String email) async {
     if (isInitialized) {
       try {
@@ -113,6 +120,83 @@ class SupabaseService {
       await Future.delayed(const Duration(seconds: 1));
       if (email.contains('@')) return true;
       throw Exception('Please enter a valid registered email address.');
+    }
+  }
+
+  /// Fetch user profile from Supabase
+  static Future<UserProfileModel?> getUserProfile(String userId) async {
+    if (!isInitialized) return null;
+    try {
+      final res = await client!.from('profiles').select().eq('id', userId).single();
+      return UserProfileModel.fromJson(res);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Save / Update User Profile stats
+  static Future<bool> saveUserProfile(UserProfileModel profile) async {
+    if (!isInitialized) return false;
+    try {
+      await client!.from('profiles').upsert(profile.toJson());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Record user progress for completed chapter
+  static Future<bool> saveProgress(UserProgressModel progress) async {
+    if (!isInitialized) return false;
+    try {
+      await client!.from('user_progress').insert(progress.toJson());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Save Java code snippet
+  static Future<bool> saveSnippet(SavedSnippetModel snippet) async {
+    if (!isInitialized) return false;
+    try {
+      await client!.from('saved_codes').insert(snippet.toJson());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Fetch user snippets
+  static Future<List<SavedSnippetModel>> getUserSnippets(String userId) async {
+    if (!isInitialized) return [];
+    try {
+      final List res = await client!.from('saved_codes').select().eq('user_id', userId).order('created_at', ascending: false);
+      return res.map((item) => SavedSnippetModel.fromJson(item)).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Delete snippet by ID
+  static Future<bool> deleteSnippet(String snippetId) async {
+    if (!isInitialized) return false;
+    try {
+      await client!.from('saved_codes').delete().eq('id', snippetId);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Fetch global leaderboard rankings
+  static Future<List<UserProfileModel>> getLeaderboard() async {
+    if (!isInitialized) return [];
+    try {
+      final List res = await client!.from('profiles').select().order('total_xp', ascending: false).limit(10);
+      return res.map((item) => UserProfileModel.fromJson(item)).toList();
+    } catch (_) {
+      return [];
     }
   }
 }

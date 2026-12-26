@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -60,6 +62,60 @@ class _ProfilePageState extends State<ProfilePage> {
     _selectedTab = widget.initialTab;
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+
+      if (image != null && mounted) {
+        context.read<UserProvider>().updateAvatarImagePath(image.path);
+        Navigator.of(context).pop();
+
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            content: GlassContainer(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              borderRadius: BorderRadius.circular(16),
+              color: AppColors.emerald.withValues(alpha: 0.25),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Profile picture updated from ${source == ImageSource.gallery ? "Gallery" : "Camera"}!',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to pick image: $e'),
+          backgroundColor: AppColors.roseError,
+        ),
+      );
+    }
+  }
+
   void _showAvatarPickerModal() {
     final avatars = [
       {'emoji': '⚡', 'label': 'Neon Alex'},
@@ -84,7 +140,7 @@ class _ProfilePageState extends State<ProfilePage> {
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.background.withValues(alpha: 0.85),
+                color: AppColors.background.withValues(alpha: 0.9),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
               ),
@@ -104,7 +160,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Choose Profile Avatar',
+                    'Choose Profile Picture',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -113,13 +169,78 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Select an avatar badge to personalize your profile and leaderboard row.',
+                    'Upload a photo from your gallery/storage or select a preset avatar badge.',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
+
+                  // Image Upload Options (Gallery & Camera)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GlassContainer(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          borderRadius: BorderRadius.circular(16),
+                          color: AppColors.electricCyan.withValues(alpha: 0.15),
+                          onTap: () => _pickImage(ImageSource.gallery),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.photo_library_rounded, color: AppColors.electricCyan, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Gallery',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GlassContainer(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          borderRadius: BorderRadius.circular(16),
+                          color: AppColors.neonViolet.withValues(alpha: 0.15),
+                          onTap: () => _pickImage(ImageSource.camera),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.camera_alt_rounded, color: AppColors.neonViolet, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Camera',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 18),
+                  Text(
+                    'PRESET AVATARS',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -525,10 +646,15 @@ class _ProfilePageState extends State<ProfilePage> {
                             child: CircleAvatar(
                               radius: 36,
                               backgroundColor: const Color(0xFF1E293B),
-                              child: Text(
-                                user.avatarEmoji,
-                                style: const TextStyle(fontSize: 34),
-                              ),
+                              backgroundImage: user.avatarImagePath != null && File(user.avatarImagePath!).existsSync()
+                                  ? FileImage(File(user.avatarImagePath!))
+                                  : null,
+                              child: user.avatarImagePath != null && File(user.avatarImagePath!).existsSync()
+                                  ? null
+                                  : Text(
+                                      user.avatarEmoji,
+                                      style: const TextStyle(fontSize: 34),
+                                    ),
                             ),
                           ),
 
