@@ -30,36 +30,43 @@ class _LessonPageState extends State<LessonPage> {
   final Map<int, bool> _copiedState = {};
 
   final String _codeSnippet1 = '''
-// Dart 3 Switch Expression Example
-enum Status { initial, loading, success, error }
+// Java Input/Output & Selection Construct
+import java.util.Scanner;
 
-String getStatusMessage(Status status) {
-  return switch (status) {
-    Status.initial => 'Ready to start',
-    Status.loading => 'Processing request...',
-    Status.success => 'Operation completed successfully! 🎉',
-    Status.error   => 'An unexpected error occurred. ⚠️',
-  };
-}
-
-void main() {
-  final currentStatus = Status.success;
-  print(getStatusMessage(currentStatus));
+public class Main {
+    public static void main(String[] args) {
+        // Output Data
+        System.out.println("=== Java Grade Selection System ===");
+        
+        int score = 88; // Exam Score
+        
+        // Selection Construct (If-Else)
+        if (score >= 90) {
+            System.out.println("Grade: A (Outstanding Performance!) 🎉");
+        } else if (score >= 80) {
+            System.out.println("Grade: B (Great Job in Java!) 🚀");
+        } else {
+            System.out.println("Grade: C (Keep Practicing!) 💪");
+        }
+    }
 }''';
 
   final String _codeSnippet2 = '''
-// Pattern Matching with Guards
-void handleResponse(dynamic response) {
-  switch (response) {
-    case int code when code >= 200 && code < 300:
-      print('Success response code: \$code');
-    case int code when code >= 400:
-      print('Client error code: \$code');
-    case String message:
-      print('Message response: \$message');
-    default:
-      print('Unknown response payload');
-  }
+// Java Switch Selection Construct
+public class Main {
+    public static void main(String[] args) {
+        String role = "STUDENT";
+        
+        String accessLevel = switch (role) {
+            case "ADMIN"   -> "Full System Control & Settings";
+            case "STUDENT" -> "Access Java Lessons, Quizzes & Playground";
+            case "GUEST"   -> "Preview Mode Only";
+            default        -> "Unknown Role";
+        };
+
+        System.out.println("User Role: " + role);
+        System.out.println("Access Level: " + accessLevel);
+    }
 }''';
 
   @override
@@ -212,7 +219,7 @@ void handleResponse(dynamic response) {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Dart 3 introduced powerful Switch Expressions. Unlike legacy switch statements, switch expressions produce a value, require no break statements, and enforce exhaustive matching when operating on enums or sealed classes.',
+                          'Modern Java (Java 14+) introduced Switch Expressions with the arrow operator "->". Unlike traditional switch statements, switch expressions evaluate to a value, prevent implicit fall-through, and do not require "break" keywords.',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,
                             height: 1.5,
@@ -243,7 +250,7 @@ void handleResponse(dynamic response) {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Guards & Pattern Matching',
+                          'Arrow Syntax & Multiple Case Labels',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -252,7 +259,7 @@ void handleResponse(dynamic response) {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'You can add guard clauses using the "when" keyword to evaluate extra boolean conditions before a case matches.',
+                          'You can combine multiple matching cases separated by commas (e.g. case "mon", "tue" ->) to streamline multi-condition branching in Java.',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,
                             height: 1.5,
@@ -267,7 +274,7 @@ void handleResponse(dynamic response) {
 
                   // Section 4: Code Snippet 2
                   _buildCodeBlockSection(
-                    title: '2. Pattern Matching with Guards',
+                    title: '2. Multiple Case Labels with Arrow Syntax',
                     code: _codeSnippet2,
                     codeIndex: 2,
                   ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.05, end: 0),
@@ -396,7 +403,7 @@ void handleResponse(dynamic response) {
                         Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF27C93F))),
                         const SizedBox(width: 12),
                         Text(
-                          'example.dart',
+                          'Main.java',
                           style: GoogleFonts.jetBrainsMono(
                             fontSize: 12,
                             color: AppColors.textMuted,
@@ -456,7 +463,7 @@ void handleResponse(dynamic response) {
                 padding: const EdgeInsets.all(14),
                 child: HighlightView(
                   code,
-                  language: 'dart',
+                  language: 'java',
                   theme: atomOneDarkTheme,
                   textStyle: GoogleFonts.jetBrainsMono(
                     fontSize: 12.5,

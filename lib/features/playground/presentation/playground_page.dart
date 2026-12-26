@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/playground_provider.dart';
 import '../../../core/services/piston_api_service.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
@@ -10,11 +12,13 @@ import '../../../core/widgets/glass_container.dart';
 class PlaygroundPage extends StatefulWidget {
   final String? initialCode;
   final String? snippetTitle;
+  final bool hideBackButton;
 
   const PlaygroundPage({
     super.key,
     this.initialCode,
     this.snippetTitle,
+    this.hideBackButton = false,
   });
 
   @override
@@ -31,14 +35,20 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
   int? _exitCode;
   bool _isTerminalVisible = false;
 
-  final String _defaultCode = '''void main() {
-  print('🚀 Welcome to Sintaks Live Playground!');
+  final String _defaultCode = '''public class Main {
+    public static void main(String[] args) {
+        System.out.println("🚀 Welcome to Java Sintaks Playground!");
 
-  final scores = [85, 92, 78, 95, 88];
-  final average = scores.reduce((a, b) => a + b) / scores.length;
+        int[] scores = {85, 92, 78, 95, 88};
+        int sum = 0;
+        for (int score : scores) {
+            sum += score;
+        }
+        double average = (double) sum / scores.length;
 
-  print('Student Scores: \$scores');
-  print('Average Score: \${average.toStringAsFixed(1)} XP');
+        System.out.println("Student Scores Count: " + scores.length);
+        System.out.println("Average Score: " + average + " XP");
+    }
 }''';
 
   @override
@@ -61,12 +71,12 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
     setState(() {
       _isExecuting = true;
       _isTerminalVisible = true;
-      _terminalOutput = 'Running Dart compiler on Piston API...';
+      _terminalOutput = 'Compiling & executing Java 21 code...';
       _terminalError = null;
       _exitCode = null;
     });
 
-    final result = await PistonApiService.executeDartCode(_codeController.text);
+    final result = await PistonApiService.executeJavaCode(_codeController.text);
 
     if (mounted) {
       setState(() {
@@ -79,6 +89,11 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
   }
 
   void _saveSnippet() {
+    context.read<PlaygroundProvider>().addSnippet(
+          title: widget.snippetTitle ?? 'Java Playground Snippet',
+          code: _codeController.text,
+        );
+
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -126,10 +141,12 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          leading: widget.hideBackButton
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
           title: Text(
             widget.snippetTitle ?? 'Code Playground',
             style: GoogleFonts.plusJakartaSans(
@@ -189,7 +206,7 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
                                 Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF27C93F))),
                                 const SizedBox(width: 12),
                                 Text(
-                                  'main.dart',
+                                  'Main.java',
                                   style: GoogleFonts.jetBrainsMono(
                                     fontSize: 12,
                                     color: AppColors.electricCyan,
@@ -206,7 +223,7 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'PISTON API v2',
+                                'JAVA 21 ENGINE',
                                 style: GoogleFonts.jetBrainsMono(
                                   fontSize: 9,
                                   fontWeight: FontWeight.bold,
@@ -464,6 +481,7 @@ class _PlaygroundPageState extends State<PlaygroundPage> {
                 ),
               ),
             ),
+            SizedBox(height: widget.hideBackButton ? 80 : 0),
           ],
         ),
       ),

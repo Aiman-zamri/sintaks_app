@@ -1,8 +1,11 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/user_provider.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../auth/presentation/auth_page.dart';
@@ -25,10 +28,12 @@ class LeaderboardUser {
 
 class ProfilePage extends StatefulWidget {
   final int initialTab;
+  final bool hideBackButton;
 
   const ProfilePage({
     super.key,
     this.initialTab = 0,
+    this.hideBackButton = false,
   });
 
   @override
@@ -37,7 +42,6 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   late int _selectedTab;
-  bool _soundEffectsEnabled = true;
 
   final List<LeaderboardUser> _topLearners = const [
     LeaderboardUser(rank: 1, name: 'DevPro_Sarah', xp: 1420, avatarUrl: '👩‍💻'),
@@ -56,6 +60,303 @@ class _ProfilePageState extends State<ProfilePage> {
     _selectedTab = widget.initialTab;
   }
 
+  void _showAvatarPickerModal() {
+    final avatars = [
+      {'emoji': '⚡', 'label': 'Neon Alex'},
+      {'emoji': '👨‍💻', 'label': 'Java Coder'},
+      {'emoji': '👩‍💻', 'label': 'Dev Sarah'},
+      {'emoji': '☕', 'label': 'Java Master'},
+      {'emoji': '🚀', 'label': 'Rocket Dev'},
+      {'emoji': '👾', 'label': 'Hacker'},
+      {'emoji': '🏆', 'label': 'Champion'},
+      {'emoji': '🎯', 'label': 'Logic Expert'},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.background.withValues(alpha: 0.85),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Choose Profile Avatar',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Select an avatar badge to personalize your profile and leaderboard row.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.9,
+                    ),
+                    itemCount: avatars.length,
+                    itemBuilder: (context, index) {
+                      final item = avatars[index];
+                      final isSelected = item['emoji'] == context.read<UserProvider>().avatarEmoji;
+
+                      return GestureDetector(
+                        onTap: () {
+                          context.read<UserProvider>().updateAvatar(item['emoji']!);
+                          Navigator.of(context).pop();
+
+                          ScaffoldMessenger.of(context).clearSnackBars();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: Colors.transparent,
+                              elevation: 0,
+                              content: GlassContainer(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                borderRadius: BorderRadius.circular(16),
+                                color: AppColors.emerald.withValues(alpha: 0.25),
+                                child: Row(
+                                  children: [
+                                    Text(item['emoji']!, style: const TextStyle(fontSize: 20)),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'Profile avatar updated to "${item['label']}"!',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        child: GlassContainer(
+                          borderRadius: BorderRadius.circular(16),
+                          color: isSelected
+                              ? AppColors.electricCyan.withValues(alpha: 0.2)
+                              : Colors.white.withValues(alpha: 0.05),
+                          borderWidth: isSelected ? 1.5 : 0.8,
+                          borderGradient: LinearGradient(
+                            colors: isSelected
+                                ? [AppColors.electricCyan, AppColors.neonViolet]
+                                : [Colors.white10, Colors.white10],
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(item['emoji']!, style: const TextStyle(fontSize: 28)),
+                              const SizedBox(height: 4),
+                              Text(
+                                item['label']!,
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                  color: isSelected ? AppColors.electricCyan : AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showEditNameModal(String currentName) {
+    final nameController = TextEditingController(text: currentName);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColors.background.withValues(alpha: 0.92),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.electricCyan.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(Icons.edit_rounded, color: AppColors.electricCyan, size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Edit Profile Name',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Update your display name across Sintaks and the global Leaderboard.',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: nameController,
+                      style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 14),
+                      decoration: InputDecoration(
+                        labelText: 'Full Name',
+                        labelStyle: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+                        prefixIcon: const Icon(Icons.person_outline_rounded, color: AppColors.electricCyan, size: 20),
+                        filled: true,
+                        fillColor: Colors.black.withValues(alpha: 0.25),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.electricCyan, width: 1.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          final newName = nameController.text.trim();
+                          if (newName.isNotEmpty) {
+                            context.read<UserProvider>().updateName(newName);
+                            Navigator.of(context).pop();
+
+                            ScaffoldMessenger.of(context).clearSnackBars();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                backgroundColor: Colors.transparent,
+                                elevation: 0,
+                                content: GlassContainer(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  borderRadius: BorderRadius.circular(16),
+                                  color: AppColors.emerald.withValues(alpha: 0.25),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 20),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'Profile name updated to "$newName"!',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            color: Colors.white,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.electricCyan,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: Text(
+                          'Save Name',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedMeshBackground(
@@ -64,10 +365,12 @@ class _ProfilePageState extends State<ProfilePage> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          leading: widget.hideBackButton
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
           title: Text(
             'Profile & Leaderboard',
             style: GoogleFonts.plusJakartaSans(
@@ -186,116 +489,174 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // TAB 1: Profile View
   Widget _buildProfileTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-      child: Column(
-        children: [
-          // Profile Avatar & User Details
-          GlassContainer(
-            padding: const EdgeInsets.all(22),
-            borderRadius: BorderRadius.circular(26),
-            child: Column(
-              children: [
-                // Glowing Avatar Halo
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [AppColors.electricCyan, AppColors.neonViolet],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.electricCyan.withValues(alpha: 0.4),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: const CircleAvatar(
-                    radius: 36,
-                    backgroundColor: Color(0xFF1E293B),
-                    child: Icon(Icons.person_rounded, size: 40, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                Text(
-                  'Alex Rivera',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'alex.rivera@sintaks.dev',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // Rank Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.electricCyan.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.electricCyan.withValues(alpha: 0.3)),
-                  ),
-                  child: Text(
-                    'Level 4 • Novice Coder (450 XP)',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.electricCyan,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.05, end: 0),
-
-          const SizedBox(height: 20),
-
-          // Stats Cards Grid
-          Row(
+    return Consumer<UserProvider>(
+      builder: (context, user, _) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+          child: Column(
             children: [
-              _buildStatBox(title: 'Lessons', value: '12', icon: Icons.book_rounded, color: AppColors.electricCyan),
-              const SizedBox(width: 12),
-              _buildStatBox(title: 'Quizzes', value: '8 Won', icon: Icons.emoji_events_rounded, color: AppColors.emerald),
-              const SizedBox(width: 12),
-              _buildStatBox(title: 'Streak', value: '5 Days', icon: Icons.local_fire_department_rounded, color: AppColors.amberWarning),
-            ],
-          ).animate().fadeIn(delay: 150.ms, duration: 350.ms),
-
-          const SizedBox(height: 20),
-
-          // Account Options & Logout Card
-          GlassContainer(
-            padding: const EdgeInsets.all(20),
-            borderRadius: BorderRadius.circular(22),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Profile Avatar & User Details
+              GlassContainer(
+                padding: const EdgeInsets.all(22),
+                borderRadius: BorderRadius.circular(26),
+                child: Column(
                   children: [
-                    Text(
-                      'Sound Effects',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 14, color: Colors.white),
+                    // Interactive Glowing Avatar Halo with Edit Camera Badge
+                    GestureDetector(
+                      onTap: _showAvatarPickerModal,
+                      child: Stack(
+                        alignment: Alignment.bottomRight,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                colors: [AppColors.electricCyan, AppColors.neonViolet],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.electricCyan.withValues(alpha: 0.4),
+                                  blurRadius: 20,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: CircleAvatar(
+                              radius: 36,
+                              backgroundColor: const Color(0xFF1E293B),
+                              child: Text(
+                                user.avatarEmoji,
+                                style: const TextStyle(fontSize: 34),
+                              ),
+                            ),
+                          ),
+
+                          // Camera Edit Badge Icon Overlay
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.electricCyan,
+                              border: Border.all(color: AppColors.background, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.electricCyan.withValues(alpha: 0.5),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.camera_alt_rounded,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    Switch(
-                      value: _soundEffectsEnabled,
-                      activeColor: AppColors.electricCyan,
-                      onChanged: (v) => setState(() => _soundEffectsEnabled = v),
+                    const SizedBox(height: 14),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          user.fullName,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () => _showEditNameModal(user.fullName),
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: AppColors.electricCyan.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppColors.electricCyan.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.edit_rounded,
+                              color: AppColors.electricCyan,
+                              size: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      user.email,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Rank Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.electricCyan.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.electricCyan.withValues(alpha: 0.3)),
+                      ),
+                      child: Text(
+                        'Level ${user.level} • ${user.levelTitle} (${user.totalXp} XP)',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.electricCyan,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                const Divider(color: Colors.white10),
-                const SizedBox(height: 8),
+              ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.05, end: 0),
+
+              const SizedBox(height: 20),
+
+              // Stats Cards Grid
+              Row(
+                children: [
+                  _buildStatBox(title: 'Lessons', value: '${user.lessonsCompletedCount}', icon: Icons.book_rounded, color: AppColors.electricCyan),
+                  const SizedBox(width: 12),
+                  _buildStatBox(title: 'Quizzes', value: '${user.quizzesWonCount} Won', icon: Icons.emoji_events_rounded, color: AppColors.emerald),
+                  const SizedBox(width: 12),
+                  _buildStatBox(title: 'Streak', value: '${user.streakDays} Days', icon: Icons.local_fire_department_rounded, color: AppColors.amberWarning),
+                ],
+              ).animate().fadeIn(delay: 150.ms, duration: 350.ms),
+
+              const SizedBox(height: 20),
+
+              // Account Options & Logout Card
+              GlassContainer(
+                padding: const EdgeInsets.all(20),
+                borderRadius: BorderRadius.circular(22),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Sound Effects',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 14, color: Colors.white),
+                        ),
+                        Switch(
+                          value: user.soundEffectsEnabled,
+                          activeColor: AppColors.electricCyan,
+                          onChanged: (v) => user.setSoundEffects(v),
+                        ),
+                      ],
+                    ),
+                    const Divider(color: Colors.white10),
+                    const SizedBox(height: 8),
 
                 // Logout Button
                 SizedBox(
@@ -328,6 +689,8 @@ class _ProfilePageState extends State<ProfilePage> {
           ).animate().fadeIn(delay: 250.ms, duration: 350.ms),
         ],
       ),
+    );
+      },
     );
   }
 
@@ -365,7 +728,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final rest = _topLearners.skip(3).toList();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
       child: Column(
         children: [
           // Top 3 Podium
@@ -433,7 +796,10 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                       const SizedBox(width: 14),
-                      Text(user.avatarUrl, style: const TextStyle(fontSize: 20)),
+                      Text(
+                        isCurrent ? context.watch<UserProvider>().avatarEmoji : user.avatarUrl,
+                        style: const TextStyle(fontSize: 20),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(

@@ -2,11 +2,13 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/user_provider.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
-import '../../dashboard/presentation/dashboard_page.dart';
+import '../../main/presentation/main_screen.dart';
 
 class ResultPage extends StatefulWidget {
   final int score;
@@ -40,6 +42,13 @@ class _ResultPageState extends State<ResultPage> with SingleTickerProviderStateM
     if (widget.score > 0 && (widget.score / widget.totalQuestions) >= 0.5) {
       _confettiController.play();
     }
+
+    // Award XP globally via UserProvider
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.xpEarned > 0) {
+        context.read<UserProvider>().addXp(widget.xpEarned);
+      }
+    });
 
     _glowController = AnimationController(
       vsync: this,
@@ -298,7 +307,7 @@ class _ResultPageState extends State<ResultPage> with SingleTickerProviderStateM
                     child: ElevatedButton(
                       onPressed: () {
                         Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute(builder: (_) => const DashboardPage()),
+                          MaterialPageRoute(builder: (_) => const MainScreen()),
                           (route) => false,
                         );
                       },

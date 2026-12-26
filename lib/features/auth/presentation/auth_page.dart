@@ -1,11 +1,14 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/user_provider.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
-import '../../dashboard/presentation/dashboard_page.dart';
+import '../../main/presentation/main_screen.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -17,6 +20,7 @@ class AuthPage extends StatefulWidget {
 class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin {
   bool _isLogin = true;
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String? _errorMessage;
 
   final _formKey = GlobalKey<FormState>();
@@ -61,6 +65,182 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     _shakeController.forward(from: 0.0);
   }
 
+  void _showResetPasswordModal() {
+    final resetEmailController = TextEditingController(text: _emailController.text);
+    bool isResetLoading = false;
+    String? resetError;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                  child: Container(
+                    padding: const EdgeInsets.all(26),
+                    decoration: BoxDecoration(
+                      color: AppColors.background.withValues(alpha: 0.95),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.electricCyan.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.lock_reset_rounded, color: AppColors.electricCyan, size: 22),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Reset Your Password',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Enter your registered email address below. We will send you a password reset link.',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        if (resetError != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: AppColors.roseError.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.roseError.withValues(alpha: 0.4)),
+                            ),
+                            child: Text(
+                              resetError!,
+                              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 12),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        _buildGlassTextField(
+                          controller: resetEmailController,
+                          label: 'Email Address',
+                          hint: 'user@example.com',
+                          icon: Icons.email_outlined,
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: isResetLoading
+                                ? null
+                                : () async {
+                                    setModalState(() {
+                                      isResetLoading = true;
+                                      resetError = null;
+                                    });
+
+                                    try {
+                                      await SupabaseService.resetPassword(resetEmailController.text.trim());
+                                      if (context.mounted) {
+                                        Navigator.of(context).pop();
+                                        ScaffoldMessenger.of(context).clearSnackBars();
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            behavior: SnackBarBehavior.floating,
+                                            backgroundColor: Colors.transparent,
+                                            elevation: 0,
+                                            content: GlassContainer(
+                                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                              borderRadius: BorderRadius.circular(16),
+                                              color: AppColors.emerald.withValues(alpha: 0.25),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.mark_email_read_rounded, color: AppColors.emerald, size: 20),
+                                                  const SizedBox(width: 10),
+                                                  Expanded(
+                                                    child: Text(
+                                                      'Password reset email sent! Check your inbox.',
+                                                      style: GoogleFonts.plusJakartaSans(
+                                                        color: Colors.white,
+                                                        fontSize: 13,
+                                                        fontWeight: FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      setModalState(() {
+                                        isResetLoading = false;
+                                        resetError = e.toString().replaceAll('Exception: ', '');
+                                      });
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.electricCyan,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            child: isResetLoading
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : Text(
+                                    'Send Reset Link',
+                                    style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _handleSubmit() async {
     setState(() {
       _errorMessage = null;
@@ -90,10 +270,15 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
       }
 
       if (mounted) {
+        context.read<UserProvider>().login(
+              name: _nameController.text.trim(),
+              email: _emailController.text.trim(),
+            );
+
         Navigator.of(context).pushReplacement(
           PageRouteBuilder(
             transitionDuration: const Duration(milliseconds: 600),
-            pageBuilder: (_, __, ___) => const DashboardPage(),
+            pageBuilder: (context, animation, secondaryAnimation) => const MainScreen(),
             transitionsBuilder: (_, animation, __, child) {
               return FadeTransition(opacity: animation, child: child);
             },
@@ -313,7 +498,21 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                                 label: 'Password',
                                 hint: '••••••••',
                                 icon: Icons.lock_outline_rounded,
-                                obscureText: true,
+                                obscureText: _obscurePassword,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: AppColors.electricCyan,
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
                                 validator: (v) {
                                   if (v == null || v.length < 6) {
                                     return 'Password must be at least 6 characters';
@@ -321,6 +520,28 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                                   return null;
                                 },
                               ),
+                              if (_isLogin) ...[
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: _showResetPasswordModal,
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: Text(
+                                      'Forgot Password?',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.electricCyan,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -431,6 +652,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     required String hint,
     required IconData icon,
     bool obscureText = false,
+    Widget? suffixIcon,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
@@ -462,6 +684,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
               fontSize: 14,
             ),
             prefixIcon: Icon(icon, color: AppColors.electricCyan, size: 20),
+            suffixIcon: suffixIcon,
             filled: true,
             fillColor: Colors.black.withOpacity(0.25),
             contentPadding: const EdgeInsets.symmetric(

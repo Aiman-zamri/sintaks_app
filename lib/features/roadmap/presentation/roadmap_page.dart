@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/syllabus_provider.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../chapters/presentation/chapter_list_page.dart';
@@ -32,60 +34,65 @@ class RoadmapModule {
 }
 
 class RoadmapPage extends StatefulWidget {
-  const RoadmapPage({super.key});
+  final bool hideBackButton;
+
+  const RoadmapPage({
+    super.key,
+    this.hideBackButton = false,
+  });
 
   @override
   State<RoadmapPage> createState() => _RoadmapPageState();
 }
 
 class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin {
-  final List<RoadmapModule> _modules = const [
-    RoadmapModule(
+  final List<ModuleModel> _modules = [
+    ModuleModel(
       id: 'm1',
-      title: 'Dart Basics & Variables',
-      description: 'Data types, String interpolation, final vs const, null safety.',
-      icon: Icons.code_rounded,
-      totalChapters: 4,
-      completedChapters: 4,
+      title: '1. Java Fundamentals & Logic',
+      description: 'Algorithm design, problem solving steps, Variable and constant declarations.',
+      icon: Icons.psychology_rounded,
+      totalChapters: 2,
+      completedChapters: 2,
       isLocked: false,
       accentColor: AppColors.electricCyan,
     ),
-    RoadmapModule(
+    ModuleModel(
       id: 'm2',
-      title: 'Control Flow & Loops',
-      description: 'If-else statements, switch-case, for/while loops, enums.',
-      icon: Icons.alt_route_rounded,
-      totalChapters: 5,
-      completedChapters: 3,
+      title: '2. Input, Output & Operators',
+      description: 'Input and Output Data with Scanner, Operator and Arithmetic Expression evaluation.',
+      icon: Icons.terminal_rounded,
+      totalChapters: 2,
+      completedChapters: 1,
       isLocked: false,
       accentColor: AppColors.neonViolet,
     ),
-    RoadmapModule(
+    ModuleModel(
       id: 'm3',
-      title: 'Functions & Closures',
-      description: 'Named parameters, arrow functions, anonymous functions & scope.',
-      icon: Icons.functions_rounded,
-      totalChapters: 4,
+      title: '3. Selection & Decision Making',
+      description: 'Selection constructs (if, else-if, switch) for conditional execution.',
+      icon: Icons.alt_route_rounded,
+      totalChapters: 1,
       completedChapters: 0,
-      isLocked: true,
+      isLocked: false,
       accentColor: AppColors.emerald,
     ),
-    RoadmapModule(
+    ModuleModel(
       id: 'm4',
-      title: 'Object-Oriented Dart',
-      description: 'Classes, constructors, inheritance, mixins, and abstract classes.',
-      icon: Icons.view_in_ar_rounded,
-      totalChapters: 6,
+      title: '4. Repetition, Arrays & Methods',
+      description: 'Looping constructs (for, while, do-while), Arrays, and Methods.',
+      icon: Icons.loop_rounded,
+      totalChapters: 3,
       completedChapters: 0,
       isLocked: true,
       accentColor: AppColors.amberWarning,
     ),
-    RoadmapModule(
+    ModuleModel(
       id: 'm5',
-      title: 'Asynchronous Dart',
-      description: 'Futures, async/await, Streams, and error handling.',
-      icon: Icons.sync_rounded,
-      totalChapters: 5,
+      title: '5. File Input & Output Persistence',
+      description: 'File input & Output handling using File, Scanner, and PrintWriter.',
+      icon: Icons.folder_open_rounded,
+      totalChapters: 1,
       completedChapters: 0,
       isLocked: true,
       accentColor: AppColors.electricCyan,
@@ -129,7 +136,7 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
     super.dispose();
   }
 
-  void _onModuleTap(RoadmapModule module) {
+  void _onModuleTap(ModuleModel module) {
     if (module.isLocked) {
       // Trigger shake animation for locked module
       _shakeControllers[module.id]?.forward(from: 0.0);
@@ -195,10 +202,12 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          leading: widget.hideBackButton
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
           title: Text(
             'Learning Roadmap',
             style: GoogleFonts.plusJakartaSans(
@@ -210,7 +219,7 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
           centerTitle: true,
         ),
         body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -220,21 +229,26 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
               const SizedBox(height: 30),
 
               // Vertical Learning Path
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _modules.length,
-                itemBuilder: (context, index) {
-                  final module = _modules[index];
-                  final isLast = index == _modules.length - 1;
-                  final shakeAnim = _shakeAnimations[module.id];
+              Consumer<SyllabusProvider>(
+                builder: (context, syllabus, _) {
+                  final modules = syllabus.modules;
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: modules.length,
+                    itemBuilder: (context, index) {
+                      final module = modules[index];
+                      final isLast = index == modules.length - 1;
+                      final shakeAnim = _shakeAnimations[module.id];
 
-                  return _buildPathNodeItem(
-                    module: module,
-                    isLast: isLast,
-                    index: index,
-                    shakeAnim: shakeAnim,
-                  ).animate().fadeIn(delay: (100 * index).ms, duration: 400.ms).slideY(begin: 0.1, end: 0);
+                      return _buildPathNodeItem(
+                        module: module,
+                        isLast: isLast,
+                        index: index,
+                        shakeAnim: shakeAnim,
+                      ).animate().fadeIn(delay: (100 * index).ms, duration: 400.ms).slideY(begin: 0.1, end: 0);
+                    },
+                  );
                 },
               ),
             ],
@@ -274,7 +288,7 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Dart Programming Track',
+                  'Java Programming Track',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -283,7 +297,7 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '2 of 5 Modules Unlocked • 7 Chapters Done',
+                  '3 of 5 Modules Unlocked • 3 of 9 Chapters Done',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -308,7 +322,7 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
   }
 
   Widget _buildPathNodeItem({
-    required RoadmapModule module,
+    required ModuleModel module,
     required bool isLast,
     required int index,
     Animation<double>? shakeAnim,

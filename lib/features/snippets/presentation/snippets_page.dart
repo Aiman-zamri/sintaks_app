@@ -5,8 +5,10 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_highlight/flutter_highlight.dart';
 import 'package:flutter_highlight/themes/atom-one-dark.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/playground_provider.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../playground/presentation/playground_page.dart';
@@ -28,98 +30,20 @@ class CodeSnippet {
 }
 
 class SnippetsPage extends StatefulWidget {
-  const SnippetsPage({super.key});
+  final bool hideBackButton;
+
+  const SnippetsPage({
+    super.key,
+    this.hideBackButton = false,
+  });
 
   @override
   State<SnippetsPage> createState() => _SnippetsPageState();
 }
 
 class _SnippetsPageState extends State<SnippetsPage> {
-  final List<CodeSnippet> _snippets = [
-    const CodeSnippet(
-      id: 's1',
-      title: 'Dart 3 Switch Expression & Enums',
-      language: 'Dart',
-      date: '2 hours ago',
-      code: '''String getStatusMessage(Status status) {
-  return switch (status) {
-    Status.initial => 'Ready',
-    Status.loading => 'Loading...',
-    Status.success => 'Completed!',
-    Status.error   => 'Error occurred',
-  };
-}''',
-    ),
-    const CodeSnippet(
-      id: 's2',
-      title: 'Glassmorphism Custom Painter Border',
-      language: 'Flutter',
-      date: 'Yesterday',
-      code: '''class GlassBorderPainter extends CustomPainter {
-  final BorderRadius borderRadius;
-  final Gradient gradient;
 
-  GlassBorderPainter({required this.borderRadius, required this.gradient});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..shader = gradient.createShader(rect);
-    canvas.drawRRect(borderRadius.toRRect(rect), paint);
-  }
-}''',
-    ),
-    const CodeSnippet(
-      id: 's3',
-      title: 'Asynchronous Stream Generator',
-      language: 'Dart',
-      date: '3 days ago',
-      code: '''Stream<int> countStream(int max) async* {
-  for (int i = 1; i <= max; i++) {
-    await Future.delayed(Duration(seconds: 1));
-    yield i;
-  }
-}''',
-    ),
-  ];
-
-  void _deleteSnippet(int index) {
-    final removed = _snippets[index];
-    setState(() {
-      _snippets.removeAt(index);
-    });
-
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        content: GlassContainer(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          borderRadius: BorderRadius.circular(16),
-          color: AppColors.roseError.withValues(alpha: 0.25),
-          child: Row(
-            children: [
-              const Icon(Icons.delete_outline_rounded, color: AppColors.roseError, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Deleted "${removed.title}"',
-                  style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showSnippetPreviewModal(CodeSnippet snippet) {
+  void _showSnippetPreviewModal(SavedCodeSnippet snippet) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -193,7 +117,7 @@ class _SnippetsPageState extends State<SnippetsPage> {
                     padding: const EdgeInsets.all(14),
                     child: HighlightView(
                       snippet.code,
-                      language: 'dart',
+                      language: 'java',
                       theme: atomOneDarkTheme,
                       textStyle: GoogleFonts.jetBrainsMono(fontSize: 12, height: 1.5),
                     ),
@@ -273,16 +197,21 @@ class _SnippetsPageState extends State<SnippetsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final playgroundProvider = context.watch<PlaygroundProvider>();
+    final snippets = playgroundProvider.savedSnippets;
+
     return AnimatedMeshBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          leading: widget.hideBackButton
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
           title: Text(
             'My Saved Snippets',
             style: GoogleFonts.plusJakartaSans(
@@ -293,7 +222,7 @@ class _SnippetsPageState extends State<SnippetsPage> {
           ),
           centerTitle: true,
         ),
-        body: _snippets.isEmpty
+        body: snippets.isEmpty
             ? Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -317,15 +246,42 @@ class _SnippetsPageState extends State<SnippetsPage> {
                 ),
               )
             : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
-                itemCount: _snippets.length,
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+                itemCount: snippets.length,
                 itemBuilder: (context, index) {
-                  final snippet = _snippets[index];
+                  final snippet = snippets[index];
 
                   return Dismissible(
                     key: Key(snippet.id),
                     direction: DismissDirection.endToStart,
-                    onDismissed: (_) => _deleteSnippet(index),
+                    onDismissed: (_) {
+                      playgroundProvider.deleteSnippet(snippet.id);
+                      ScaffoldMessenger.of(context).clearSnackBars();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          backgroundColor: Colors.transparent,
+                          elevation: 0,
+                          content: GlassContainer(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            borderRadius: BorderRadius.circular(16),
+                            color: AppColors.roseError.withValues(alpha: 0.25),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.delete_outline_rounded, color: AppColors.roseError, size: 20),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Deleted "${snippet.title}"',
+                                    style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                     background: Container(
                       margin: const EdgeInsets.only(bottom: 14),
                       padding: const EdgeInsets.symmetric(horizontal: 20),

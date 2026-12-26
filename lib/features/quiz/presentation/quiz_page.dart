@@ -46,37 +46,59 @@ class _QuizPageState extends State<QuizPage> with SingleTickerProviderStateMixin
 
   final List<QuizQuestion> _questions = const [
     QuizQuestion(
-      questionText: 'What is a defining requirement of Dart 3 Switch Expressions?',
+      questionText: '1. What is an Algorithm in Java programming?',
       options: [
-        'They require explicit "break" keywords after every case.',
-        'They evaluate to a value and must be exhaustive.',
-        'They can only evaluate integer types.',
-        'They replace all functions in Dart.',
+        'A physical hardware component inside a computer.',
+        'A step-by-step procedure or set of rules to solve a problem.',
+        'A database query language.',
+        'A graphic layout design.',
       ],
       correctOptionIndex: 1,
-      explanation: 'Dart 3 switch expressions must cover all possible values (exhaustive) and yield a return value without needing "break".',
+      explanation: 'An algorithm is a finite, step-by-step logic sequence designed to solve a specific computational problem.',
     ),
     QuizQuestion(
-      questionText: 'Which keyword adds an additional guard condition to a switch case in Dart?',
+      questionText: '2. Which keyword in Java declares a Constant value that cannot be re-assigned?',
       options: [
-        'where',
-        'if',
-        'when',
-        'with',
+        'static',
+        'final',
+        'const',
+        'immutable',
       ],
-      correctOptionIndex: 2,
-      explanation: 'The "when" keyword is used in Dart 3 pattern matching to specify guard clauses.',
+      correctOptionIndex: 1,
+      explanation: 'In Java, the "final" keyword locks a variable value so it cannot be modified after initialization.',
     ),
     QuizQuestion(
-      questionText: 'What occurs if an enum value is omitted in a switch expression without a default case?',
+      questionText: '3. Which Java class is commonly used to accept Input Data from the console keyboard?',
       options: [
-        'Compile-time Error',
-        'Runtime Exception',
-        'Warning log in output',
-        'Ignores the omitted case',
+        'System.out',
+        'Scanner',
+        'Printer',
+        'FileReader',
+      ],
+      correctOptionIndex: 1,
+      explanation: 'java.util.Scanner reads primitive data types and strings from System.in.',
+    ),
+    QuizQuestion(
+      questionText: '4. What is the result of the Arithmetic Expression: 15 % 4 in Java?',
+      options: [
+        '3',
+        '3.75',
+        '1',
+        '0',
       ],
       correctOptionIndex: 0,
-      explanation: 'Dart 3 static analysis detects non-exhaustive switch expressions at compile time.',
+      explanation: 'The modulus operator (%) returns the remainder of integer division. 15 divided by 4 is 3 with remainder 3.',
+    ),
+    QuizQuestion(
+      questionText: '5. Which Selection construct is best suited for checking multiple discrete constant values?',
+      options: [
+        'while loop',
+        'switch statement',
+        'for loop',
+        'try-catch block',
+      ],
+      correctOptionIndex: 1,
+      explanation: 'A switch statement evaluates an expression against multiple discrete case values efficiently.',
     ),
   ];
 

@@ -1,16 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/constants/app_colors.dart';
+import 'core/providers/playground_provider.dart';
+import 'core/providers/syllabus_provider.dart';
+import 'core/providers/user_provider.dart';
 import 'features/auth/presentation/auth_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Supabase if credentials are provided in env or project setup
-  // Supabase.initialize(url: 'YOUR_URL', anonKey: 'YOUR_KEY');
+  // Initialize Supabase with user's live project credentials
+  try {
+    await Supabase.initialize(
+      url: 'https://vqsmdybkyzblgxfzodee.supabase.co',
+      anonKey:
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxc21keWJreXpibGd4ZnpvZGVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NDMzMzcsImV4cCI6MjExMjAxOTMzN30.goBhiOBzPT2cAJTkpAaYqXYVV-axB1D1bVdgoRvtEu0',
+    );
+  } catch (_) {
+    // Graceful fallback to demo state if offline
+  }
 
-  runApp(const SintaksApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (_) => SyllabusProvider()),
+        ChangeNotifierProvider(create: (_) => PlaygroundProvider()),
+      ],
+      child: const SintaksApp(),
+    ),
+  );
 }
 
 class SintaksApp extends StatelessWidget {
