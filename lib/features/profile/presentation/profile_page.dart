@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,7 +8,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/models/user_profile_model.dart';
 import '../../../core/providers/user_provider.dart';
+import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../auth/presentation/auth_page.dart';
@@ -60,6 +63,15 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _selectedTab = widget.initialTab;
+  }
+
+  bool _hasValidImageFile(String? path) {
+    if (kIsWeb || path == null || path.isEmpty) return false;
+    try {
+      return File(path).existsSync();
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -646,10 +658,10 @@ class _ProfilePageState extends State<ProfilePage> {
                             child: CircleAvatar(
                               radius: 36,
                               backgroundColor: const Color(0xFF1E293B),
-                              backgroundImage: user.avatarImagePath != null && File(user.avatarImagePath!).existsSync()
+                              backgroundImage: _hasValidImageFile(user.avatarImagePath)
                                   ? FileImage(File(user.avatarImagePath!))
                                   : null,
-                              child: user.avatarImagePath != null && File(user.avatarImagePath!).existsSync()
+                              child: _hasValidImageFile(user.avatarImagePath)
                                   ? null
                                   : Text(
                                       user.avatarEmoji,
@@ -850,109 +862,174 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // TAB 2: Leaderboard View with Staggered Podium
   Widget _buildLeaderboardTab() {
-    final top3 = _topLearners.take(3).toList();
-    final rest = _topLearners.skip(3).toList();
+    return FutureBuilder<List<UserProfileModel>>(
+      future: SupabaseService.getLeaderboard(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.all(60.0),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.electricCyan),
+            ),
+          );
+        }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
-      child: Column(
-        children: [
-          // Top 3 Podium
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
+        final currentUserId = SupabaseService.currentUser?.id;
+        final currentUserProvider = context.watch<UserProvider>();
+
+        List<LeaderboardUser> learners = [];
+
+        if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+          final dbProfiles = snapshot.data!;
+          for (int i = 0; i < dbProfiles.length; i++) {
+            final p = dbProfiles[i];
+            final isMe = p.id == currentUserId || p.email == currentUserProvider.email;
+
+            learners.add(
+              LeaderboardUser(
+                rank: i + 1,
+                name: isMe ? currentUserProvider.fullName : p.fullName,
+                xp: isMe ? currentUserProvider.totalXp : p.totalXp,
+                avatarUrl: isMe ? currentUserProvider.avatarEmoji : p.avatarEmoji,
+                isCurrentUser: isMe,
+              ),
+            );
+          }
+        }
+
+        // Fallback default community learners if DB has < 3 entries
+        if (learners.length < 3) {
+          final defaults = const [
+            LeaderboardUser(rank: 1, name: 'DevPro_Sarah', xp: 1420, avatarUrl: '👩‍💻'),
+            LeaderboardUser(rank: 2, name: 'Marcus_Dart', xp: 1280, avatarUrl: '👨‍💻'),
+            LeaderboardUser(rank: 3, name: 'Elena_Codes', xp: 1150, avatarUrl: '🚀'),
+            LeaderboardUser(rank: 4, name: 'Kaelen_Flutter', xp: 420, avatarUrl: '👾'),
+            LeaderboardUser(rank: 5, name: 'Zack_Syntax', xp: 390, avatarUrl: '🎯'),
+          ];
+
+          for (final def in defaults) {
+            if (!learners.any((l) => l.name == def.name)) {
+              learners.add(def);
+            }
+          }
+
+          learners.sort((a, b) => b.xp.compareTo(a.xp));
+          for (int i = 0; i < learners.length; i++) {
+            learners[i] = LeaderboardUser(
+              rank: i + 1,
+              name: learners[i].name,
+              xp: learners[i].xp,
+              avatarUrl: learners[i].avatarUrl,
+              isCurrentUser: learners[i].isCurrentUser,
+            );
+          }
+        }
+
+        final top3 = learners.take(3).toList();
+        final rest = learners.skip(3).toList();
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+          child: Column(
             children: [
-              // Rank 2 (Silver)
-              _buildPodiumTile(user: top3[1], color: const Color(0xFFC0C0C0), height: 110)
-                  .animate()
-                  .fadeIn(delay: 200.ms)
-                  .slideY(begin: 0.2, end: 0),
+              // Top 3 Podium
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  // Rank 2 (Silver)
+                  _buildPodiumTile(user: top3[1], color: const Color(0xFFC0C0C0), height: 110)
+                      .animate()
+                      .fadeIn(delay: 200.ms)
+                      .slideY(begin: 0.2, end: 0),
 
-              const SizedBox(width: 12),
+                  const SizedBox(width: 12),
 
-              // Rank 1 (Gold)
-              _buildPodiumTile(user: top3[0], color: const Color(0xFFFFD700), height: 135)
-                  .animate()
-                  .fadeIn(delay: 100.ms)
-                  .slideY(begin: 0.2, end: 0),
+                  // Rank 1 (Gold)
+                  _buildPodiumTile(user: top3[0], color: const Color(0xFFFFD700), height: 135)
+                      .animate()
+                      .fadeIn(delay: 100.ms)
+                      .slideY(begin: 0.2, end: 0),
 
-              const SizedBox(width: 12),
+                  const SizedBox(width: 12),
 
-              // Rank 3 (Bronze)
-              _buildPodiumTile(user: top3[2], color: const Color(0xFFCD7F32), height: 95)
-                  .animate()
-                  .fadeIn(delay: 300.ms)
-                  .slideY(begin: 0.2, end: 0),
+                  // Rank 3 (Bronze)
+                  _buildPodiumTile(user: top3[2], color: const Color(0xFFCD7F32), height: 95)
+                      .animate()
+                      .fadeIn(delay: 300.ms)
+                      .slideY(begin: 0.2, end: 0),
+                ],
+              ),
+
+              const SizedBox(height: 28),
+
+              // Ranks 4 to 10 List
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: rest.length,
+                itemBuilder: (context, index) {
+                  final user = rest[index];
+                  final isCurrent = user.isCurrentUser;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: GlassContainer(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      borderRadius: BorderRadius.circular(16),
+                      color: isCurrent
+                          ? AppColors.electricCyan.withValues(alpha: 0.15)
+                          : Colors.white.withValues(alpha: 0.05),
+                      borderWidth: isCurrent ? 1.5 : 0.8,
+                      borderGradient: LinearGradient(
+                        colors: isCurrent
+                            ? [AppColors.electricCyan, AppColors.neonViolet]
+                            : [Colors.white10, Colors.white10],
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            '#${user.rank}',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: isCurrent ? AppColors.electricCyan : AppColors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Text(
+                            user.avatarUrl,
+                            style: const TextStyle(fontSize: 20),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              user.name,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${user.xp} XP',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: isCurrent ? AppColors.electricCyan : AppColors.amberWarning,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ).animate().fadeIn(delay: (350 + index * 50).ms, duration: 300.ms);
+                },
+              ),
             ],
           ),
-
-          const SizedBox(height: 28),
-
-          // Ranks 4 to 10 List
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: rest.length,
-            itemBuilder: (context, index) {
-              final user = rest[index];
-              final isCurrent = user.isCurrentUser;
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: GlassContainer(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  borderRadius: BorderRadius.circular(16),
-                  color: isCurrent
-                      ? AppColors.electricCyan.withValues(alpha: 0.15)
-                      : Colors.white.withValues(alpha: 0.05),
-                  borderWidth: isCurrent ? 1.5 : 0.8,
-                  borderGradient: LinearGradient(
-                    colors: isCurrent
-                        ? [AppColors.electricCyan, AppColors.neonViolet]
-                        : [Colors.white10, Colors.white10],
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        '#${user.rank}',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: isCurrent ? AppColors.electricCyan : AppColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Text(
-                        isCurrent ? context.watch<UserProvider>().avatarEmoji : user.avatarUrl,
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          user.name,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
-                            fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${user.xp} XP',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: isCurrent ? AppColors.electricCyan : AppColors.amberWarning,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ).animate().fadeIn(delay: (350 + index * 50).ms, duration: 300.ms);
-            },
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

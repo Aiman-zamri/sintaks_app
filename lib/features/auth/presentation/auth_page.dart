@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/playground_provider.dart';
+import '../../../core/providers/syllabus_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
@@ -279,6 +280,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                 defaultEmail: _emailController.text.trim(),
               );
           await context.read<PlaygroundProvider>().fetchSnippetsFromSupabase();
+          await context.read<SyllabusProvider>().loadUserProgressFromSupabase(currentUser.id);
         } else {
           if (!_isLogin) {
             context.read<UserProvider>().registerNewUser(

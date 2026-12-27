@@ -1,37 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/syllabus_provider.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../lesson/presentation/lesson_page.dart';
 
-class ChapterItem {
-  final String id;
-  final String title;
-  final String duration;
-  final int xp;
-  final bool isCompleted;
-  final bool isCurrent;
-  final bool isLocked;
-
-  const ChapterItem({
-    required this.id,
-    required this.title,
-    required this.duration,
-    required this.xp,
-    required this.isCompleted,
-    required this.isCurrent,
-    required this.isLocked,
-  });
-}
-
 class ChapterListPage extends StatefulWidget {
+  final String moduleId;
   final String moduleTitle;
 
   const ChapterListPage({
     super.key,
+    required this.moduleId,
     required this.moduleTitle,
   });
 
@@ -40,94 +24,12 @@ class ChapterListPage extends StatefulWidget {
 }
 
 class _ChapterListPageState extends State<ChapterListPage> {
-  final List<ChapterItem> _chapters = const [
-    ChapterItem(
-      id: 'c1',
-      title: '1. Algorithm & Problem Solving in Java',
-      duration: '10 min',
-      xp: 20,
-      isCompleted: false,
-      isCurrent: true,
-      isLocked: false,
-    ),
-    ChapterItem(
-      id: 'c2',
-      title: '2. Variable and Constant in Java',
-      duration: '12 min',
-      xp: 25,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-    ChapterItem(
-      id: 'c3',
-      title: '3. Input and Output Data in Java',
-      duration: '15 min',
-      xp: 30,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-    ChapterItem(
-      id: 'c4',
-      title: '4. Operator and Arithmetic Expression',
-      duration: '12 min',
-      xp: 25,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-    ChapterItem(
-      id: 'c5',
-      title: '5. Selection Statements in Java',
-      duration: '15 min',
-      xp: 30,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-    ChapterItem(
-      id: 'c6',
-      title: '6. Looping Constructs in Java',
-      duration: '15 min',
-      xp: 30,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-    ChapterItem(
-      id: 'c7',
-      title: '7. Arrays in Java',
-      duration: '15 min',
-      xp: 35,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-    ChapterItem(
-      id: 'c8',
-      title: '8. Methods in Java',
-      duration: '18 min',
-      xp: 40,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-    ChapterItem(
-      id: 'c9',
-      title: '9. File Input & Output in Java',
-      duration: '20 min',
-      xp: 50,
-      isCompleted: false,
-      isCurrent: false,
-      isLocked: true,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final completedCount = _chapters.where((c) => c.isCompleted).length;
-    final progress = completedCount / _chapters.length;
+    final syllabus = context.watch<SyllabusProvider>();
+    final chapters = syllabus.getChaptersForModule(widget.moduleId);
+    final completedCount = chapters.where((c) => c.isCompleted).length;
+    final progress = chapters.isEmpty ? 0.0 : completedCount / chapters.length;
 
     return AnimatedMeshBackground(
       child: Scaffold(
@@ -155,7 +57,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Hero Header Card for Selected Module
-              _buildModuleHeroHeader(completedCount, progress)
+              _buildModuleHeroHeader(completedCount, chapters.length, progress)
                   .animate()
                   .fadeIn(duration: 400.ms)
                   .slideY(begin: -0.1, end: 0),
@@ -163,7 +65,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
               const SizedBox(height: 24),
 
               Text(
-                'CHAPTERS & TOPICS',
+                'MODULE CHAPTERS',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -178,14 +80,15 @@ class _ChapterListPageState extends State<ChapterListPage> {
               ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _chapters.length,
+                itemCount: chapters.length,
                 itemBuilder: (context, index) {
-                  final chapter = _chapters[index];
+                  final chapter = chapters[index];
                   return _TactileGlassTile(
                     chapter: chapter,
                     index: index + 1,
                     onTap: () {
                       if (chapter.isLocked) {
+                        ScaffoldMessenger.of(context).clearSnackBars();
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -200,6 +103,8 @@ class _ChapterListPageState extends State<ChapterListPage> {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => LessonPage(
+                              chapterId: chapter.id,
+                              moduleId: widget.moduleId,
                               lessonTitle: chapter.title,
                               moduleTitle: widget.moduleTitle,
                             ),
@@ -220,7 +125,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
     );
   }
 
-  Widget _buildModuleHeroHeader(int completedCount, double progress) {
+  Widget _buildModuleHeroHeader(int completedCount, int totalCount, double progress) {
     return GlassContainer(
       padding: const EdgeInsets.all(22),
       borderRadius: BorderRadius.circular(26),
@@ -234,7 +139,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
           Row(
             children: [
               Hero(
-                tag: 'module_icon_m2',
+                tag: 'module_icon_${widget.moduleId}',
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -254,7 +159,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Hero(
-                      tag: 'module_title_m2',
+                      tag: 'module_title_${widget.moduleId}',
                       child: Material(
                         color: Colors.transparent,
                         child: Text(
@@ -269,7 +174,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$completedCount of ${_chapters.length} Chapters Completed',
+                      '$completedCount of $totalCount Chapters Completed',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12,
                         color: AppColors.textSecondary,
@@ -285,7 +190,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Overall Completion',
+                'Module Completion',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -318,9 +223,9 @@ class _ChapterListPageState extends State<ChapterListPage> {
   }
 }
 
-/// Tactile Glass Tile with scale-down press effect and bounce checkmark animation
+/// Tactile Glass Tile with scale-down press effect and status badges
 class _TactileGlassTile extends StatefulWidget {
-  final ChapterItem chapter;
+  final ChapterModel chapter;
   final int index;
   final VoidCallback onTap;
 

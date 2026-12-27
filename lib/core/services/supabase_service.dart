@@ -70,10 +70,10 @@ class SupabaseService {
               'full_name': name,
               'email': email,
               'avatar_emoji': '⚡',
-              'total_xp': 450,
-              'streak_days': 5,
-              'lessons_completed': 12,
-              'quizzes_won': 8,
+              'total_xp': 0,
+              'streak_days': 1,
+              'lessons_completed': 0,
+              'quizzes_won': 0,
               'sound_enabled': true,
             });
           } catch (_) {
@@ -123,6 +123,26 @@ class SupabaseService {
     }
   }
 
+  /// Update password for recovery session
+  static Future<bool> updatePassword(String newPassword) async {
+    if (isInitialized) {
+      try {
+        await client!.auth.updateUser(
+          UserAttributes(password: newPassword),
+        );
+        return true;
+      } on AuthException catch (e) {
+        throw Exception(e.message);
+      } catch (e) {
+        throw Exception(e.toString().replaceAll('Exception: ', ''));
+      }
+    } else {
+      await Future.delayed(const Duration(seconds: 1));
+      if (newPassword.length >= 6) return true;
+      throw Exception('Password must be at least 6 characters long.');
+    }
+  }
+
   /// Fetch user profile from Supabase
   static Future<UserProfileModel?> getUserProfile(String userId) async {
     if (!isInitialized) return null;
@@ -153,6 +173,17 @@ class SupabaseService {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Fetch user progress (completed chapters)
+  static Future<List<UserProgressModel>> getUserProgress(String userId) async {
+    if (!isInitialized) return [];
+    try {
+      final List res = await client!.from('user_progress').select().eq('user_id', userId);
+      return res.map((item) => UserProgressModel.fromJson(item)).toList();
+    } catch (_) {
+      return [];
     }
   }
 

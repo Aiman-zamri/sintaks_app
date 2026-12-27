@@ -109,22 +109,21 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
     _shakeControllers = {};
     _shakeAnimations = {};
 
-    for (final m in _modules) {
-      if (m.isLocked) {
-        final controller = AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 400),
-        );
-        final anim = TweenSequence<double>([
-          TweenSequenceItem(tween: Tween(begin: 0.0, end: -10.0), weight: 1),
-          TweenSequenceItem(tween: Tween(begin: -10.0, end: 10.0), weight: 2),
-          TweenSequenceItem(tween: Tween(begin: 10.0, end: -6.0), weight: 2),
-          TweenSequenceItem(tween: Tween(begin: -6.0, end: 0.0), weight: 1),
-        ]).animate(CurvedAnimation(parent: controller, curve: Curves.easeInOut));
+    final modules = context.read<SyllabusProvider>().modules;
+    for (final m in modules) {
+      final controller = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 400),
+      );
+      final anim = TweenSequence<double>([
+        TweenSequenceItem(tween: Tween(begin: 0.0, end: -10.0), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -10.0, end: 10.0), weight: 2),
+        TweenSequenceItem(tween: Tween(begin: 10.0, end: -6.0), weight: 2),
+        TweenSequenceItem(tween: Tween(begin: -6.0, end: 0.0), weight: 1),
+      ]).animate(CurvedAnimation(parent: controller, curve: Curves.easeInOut));
 
-        _shakeControllers[m.id] = controller;
-        _shakeAnimations[m.id] = anim;
-      }
+      _shakeControllers[m.id] = controller;
+      _shakeAnimations[m.id] = anim;
     }
   }
 
@@ -182,7 +181,10 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
         PageRouteBuilder(
           transitionDuration: const Duration(milliseconds: 500),
           reverseTransitionDuration: const Duration(milliseconds: 400),
-          pageBuilder: (context, animation, secondaryAnimation) => ChapterListPage(moduleTitle: module.title),
+          pageBuilder: (context, animation, secondaryAnimation) => ChapterListPage(
+            moduleId: module.id,
+            moduleTitle: module.title,
+          ),
           transitionsBuilder: (_, animation, __, child) {
             return FadeTransition(
               opacity: animation,
@@ -224,7 +226,11 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Roadmap Progress Summary Header Card
-              _buildProgressSummaryCard().animate().fadeIn(duration: 400.ms).slideY(begin: -0.1, end: 0),
+              Consumer<SyllabusProvider>(
+                builder: (context, syllabus, _) {
+                  return _buildProgressSummaryCard(syllabus);
+                },
+              ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.1, end: 0),
 
               const SizedBox(height: 30),
 
@@ -258,7 +264,18 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
     );
   }
 
-  Widget _buildProgressSummaryCard() {
+  Widget _buildProgressSummaryCard(SyllabusProvider syllabus) {
+    final modules = syllabus.modules;
+    final chapters = syllabus.chapters;
+
+    final unlockedModules = modules.where((m) => !m.isLocked).length;
+    final totalModules = modules.length;
+
+    final completedChapters = chapters.where((c) => c.isCompleted).length;
+    final totalChapters = chapters.length;
+
+    final progress = totalChapters == 0 ? 0.0 : completedChapters / totalChapters;
+
     return GlassContainer(
       padding: const EdgeInsets.all(20),
       borderRadius: BorderRadius.circular(24),
@@ -297,7 +314,7 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '3 of 5 Modules Unlocked • 3 of 9 Chapters Done',
+                  '$unlockedModules of $totalModules Modules Unlocked • $completedChapters of $totalChapters Chapters Done',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -307,7 +324,7 @@ class _RoadmapPageState extends State<RoadmapPage> with TickerProviderStateMixin
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
-                    value: 7 / 24,
+                    value: progress,
                     minHeight: 6,
                     backgroundColor: Colors.white.withValues(alpha: 0.1),
                     valueColor: const AlwaysStoppedAnimation<Color>(AppColors.electricCyan),

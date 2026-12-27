@@ -5,9 +5,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/syllabus_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/widgets/animated_mesh_background.dart';
 import '../../../core/widgets/glass_container.dart';
+import '../../lesson/presentation/lesson_page.dart';
 import '../../main/presentation/main_screen.dart';
 
 class ResultPage extends StatefulWidget {
@@ -301,52 +303,103 @@ class _ResultPageState extends State<ResultPage> with SingleTickerProviderStateM
 
                   const SizedBox(height: 36),
 
-                  // Return to Dashboard CTA
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute(builder: (_) => const MainScreen()),
-                          (route) => false,
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 0,
-                        backgroundColor: Colors.transparent,
-                      ),
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.electricCyan, AppColors.neonViolet],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.electricCyan.withValues(alpha: 0.35),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
+                  // Action Buttons Row (Next Lesson + Dashboard)
+                  Row(
+                    children: [
+                      // Button 1: Continue to Next Lesson (Primary CTA)
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final syllabus = context.read<SyllabusProvider>();
+                            final chapters = syllabus.chapters;
+                            final nextChapter = chapters.firstWhere(
+                              (c) => !c.isCompleted && !c.isLocked,
+                              orElse: () => chapters.first,
+                            );
+
+                            final nextModule = syllabus.modules.firstWhere(
+                              (m) => m.id == nextChapter.moduleId,
+                              orElse: () => syllabus.modules.first,
+                            );
+
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => LessonPage(
+                                  chapterId: nextChapter.id,
+                                  moduleId: nextChapter.moduleId,
+                                  lessonTitle: nextChapter.title,
+                                  moduleTitle: nextModule.title,
+                                ),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                          ],
+                            elevation: 0,
+                            backgroundColor: Colors.transparent,
+                          ),
+                          child: Ink(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [AppColors.electricCyan, AppColors.neonViolet],
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.electricCyan.withValues(alpha: 0.35),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Next Lesson 🚀',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          alignment: Alignment.center,
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      // Button 2: Return to Dashboard (Secondary Glass CTA)
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(builder: (_) => const MainScreen()),
+                              (route) => false,
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
                           child: Text(
-                            'Continue Dashboard',
+                            'Dashboard 🏠',
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ).animate().fadeIn(delay: 550.ms),
                 ],
               ),
