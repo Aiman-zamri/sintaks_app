@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/saved_snippet_model.dart';
 import '../models/user_profile_model.dart';
@@ -15,6 +16,15 @@ class SupabaseService {
   static bool get isInitialized => client != null;
 
   static User? get currentUser => client?.auth.currentUser;
+
+  /// Sign out current user session
+  static Future<void> signOut() async {
+    if (isInitialized) {
+      try {
+        await client!.auth.signOut();
+      } catch (_) {}
+    }
+  }
 
   /// Authenticate user via Supabase or fallback demo logic
   static Future<bool> signIn({
@@ -70,6 +80,7 @@ class SupabaseService {
               'full_name': name,
               'email': email,
               'avatar_emoji': '⚡',
+              'avatar_url': null,
               'total_xp': 0,
               'streak_days': 1,
               'lessons_completed': 0,
@@ -162,6 +173,31 @@ class SupabaseService {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Upload profile avatar image to Supabase Storage bucket ('avatars')
+  static Future<String?> uploadAvatar({
+    required String userId,
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    if (!isInitialized) return null;
+    try {
+      final path = '$userId/$fileName';
+      await client!.storage.from('avatars').uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
+
+      final publicUrl = client!.storage.from('avatars').getPublicUrl(path);
+      return publicUrl;
+    } catch (_) {
+      return null;
     }
   }
 

@@ -6,10 +6,12 @@ import '../constants/app_colors.dart';
 /// Global Animated Mesh-Gradient Background widget with floating glowing blurred orbs
 class AnimatedMeshBackground extends StatefulWidget {
   final Widget child;
+  final bool resizeToAvoidBottomInset;
 
   const AnimatedMeshBackground({
     super.key,
     required this.child,
+    this.resizeToAvoidBottomInset = true,
   });
 
   @override
@@ -41,7 +43,7 @@ class _AnimatedMeshBackgroundState extends State<AnimatedMeshBackground>
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      resizeToAvoidBottomInset: false,
+      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
       body: Stack(
         children: [
           // Animated Mesh Gradient Orbs

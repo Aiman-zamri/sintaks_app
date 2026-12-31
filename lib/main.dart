@@ -7,7 +7,7 @@ import 'core/constants/app_colors.dart';
 import 'core/providers/playground_provider.dart';
 import 'core/providers/syllabus_provider.dart';
 import 'core/providers/user_provider.dart';
-import 'features/auth/presentation/auth_page.dart';
+import 'features/splash/presentation/splash_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,7 +59,7 @@ class SintaksApp extends StatelessWidget {
           ThemeData.dark().textTheme,
         ),
       ),
-      home: const AuthPage(),
+      home: const SplashPage(),
     );
   }
 }

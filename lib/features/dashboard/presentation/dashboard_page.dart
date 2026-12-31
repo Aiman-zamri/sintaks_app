@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -162,13 +164,33 @@ class _DashboardPageState extends State<DashboardPage>
                   ),
                 ],
               ),
-              child: CircleAvatar(
-                radius: 26,
-                backgroundColor: const Color(0xFF1E293B),
-                child: Text(
-                  userProvider.avatarEmoji,
-                  style: const TextStyle(fontSize: 24),
-                ),
+              child: Builder(
+                builder: (context) {
+                  final path = userProvider.avatarImagePath;
+                  ImageProvider? img;
+                  if (path != null && path.isNotEmpty) {
+                    if (path.startsWith('http')) {
+                      img = NetworkImage(path);
+                    } else if (!kIsWeb) {
+                      try {
+                        final file = File(path);
+                        if (file.existsSync()) img = FileImage(file);
+                      } catch (_) {}
+                    }
+                  }
+
+                  return CircleAvatar(
+                    radius: 26,
+                    backgroundColor: const Color(0xFF1E293B),
+                    backgroundImage: img,
+                    child: img != null
+                        ? null
+                        : Text(
+                            userProvider.avatarEmoji,
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                  );
+                },
               ),
             ),
             const SizedBox(width: 14),
@@ -232,43 +254,52 @@ class _DashboardPageState extends State<DashboardPage>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.electricCyan.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.bolt_rounded,
-                          color: AppColors.electricCyan,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Level ${user.level} • ${user.levelTitle}',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.electricCyan.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          Text(
-                            '${user.totalXp} XP (${user.currentLevelXp}/${user.xpForNextLevel} to Level ${user.level + 1})',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
+                          child: const Icon(
+                            Icons.bolt_rounded,
+                            color: AppColors.electricCyan,
+                            size: 22,
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Level ${user.level} • ${user.levelTitle}',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                              Text(
+                                '${user.totalXp} XP (${user.currentLevelXp}/${user.xpForNextLevel} to Level ${user.level + 1})',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
 
                   // Streak Counter Pill
                   Container(
@@ -286,6 +317,7 @@ class _DashboardPageState extends State<DashboardPage>
                       ),
                     ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         const Text('🔥 ', style: TextStyle(fontSize: 14)),
                         Text(
@@ -599,14 +631,17 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   Widget _buildDailyChallengeCard(BuildContext context) {
+    final userProvider = context.watch<UserProvider>();
+    final hasCompletedToday = userProvider.hasCompletedDailyChallengeToday;
+
     return GlassContainer(
       padding: const EdgeInsets.all(20),
       borderRadius: BorderRadius.circular(22),
-      color: AppColors.emerald.withOpacity(0.08),
+      color: AppColors.emerald.withValues(alpha: 0.08),
       borderGradient: LinearGradient(
         colors: [
-          AppColors.emerald.withOpacity(0.4),
-          AppColors.emerald.withOpacity(0.1),
+          AppColors.emerald.withValues(alpha: 0.4),
+          AppColors.emerald.withValues(alpha: 0.1),
         ],
       ),
       child: Row(
@@ -614,11 +649,11 @@ class _DashboardPageState extends State<DashboardPage>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.emerald.withOpacity(0.2),
+              color: AppColors.emerald.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.quiz_rounded,
+            child: Icon(
+              hasCompletedToday ? Icons.verified_rounded : Icons.code_rounded,
               color: AppColors.emerald,
               size: 26,
             ),
@@ -637,7 +672,9 @@ class _DashboardPageState extends State<DashboardPage>
                   ),
                 ),
                 Text(
-                  'Write code & solve today\'s challenge for +20 XP!',
+                  hasCompletedToday
+                      ? 'Today\'s challenge completed! 🎉'
+                      : 'Type code & solve today\'s challenge for +20 XP!',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -656,13 +693,15 @@ class _DashboardPageState extends State<DashboardPage>
             },
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              backgroundColor: AppColors.emerald,
+              backgroundColor: hasCompletedToday
+                  ? AppColors.emerald.withValues(alpha: 0.35)
+                  : AppColors.emerald,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
             child: Text(
-              'Solve',
+              hasCompletedToday ? 'Done ✓' : 'Solve',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,

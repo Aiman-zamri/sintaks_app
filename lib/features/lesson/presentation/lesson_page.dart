@@ -873,23 +873,6 @@ public class Main {
             ),
           ),
           centerTitle: true,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.bookmark_border_rounded, color: Colors.white),
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Lesson bookmarked to your saved collection!',
-                      style: GoogleFonts.plusJakartaSans(),
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: AppColors.electricCyan.withValues(alpha: 0.9),
-                  ),
-                );
-              },
-            ),
-          ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
             child: LinearProgressIndicator(

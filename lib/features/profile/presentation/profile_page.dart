@@ -65,13 +65,20 @@ class _ProfilePageState extends State<ProfilePage> {
     _selectedTab = widget.initialTab;
   }
 
-  bool _hasValidImageFile(String? path) {
-    if (kIsWeb || path == null || path.isEmpty) return false;
-    try {
-      return File(path).existsSync();
-    } catch (_) {
-      return false;
+  ImageProvider? _getAvatarImageProvider(String? path) {
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return NetworkImage(path);
     }
+    if (!kIsWeb) {
+      try {
+        final file = File(path);
+        if (file.existsSync()) {
+          return FileImage(file);
+        }
+      } catch (_) {}
+    }
+    return null;
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -85,46 +92,61 @@ class _ProfilePageState extends State<ProfilePage> {
       );
 
       if (image != null && mounted) {
-        context.read<UserProvider>().updateAvatarImagePath(image.path);
-        Navigator.of(context).pop();
+        final userProvider = context.read<UserProvider>();
+        final bytes = await image.readAsBytes();
+        final fileName = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
 
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            content: GlassContainer(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              borderRadius: BorderRadius.circular(16),
-              color: AppColors.emerald.withValues(alpha: 0.25),
-              child: Row(
-                children: [
-                  const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Profile picture updated from ${source == ImageSource.gallery ? "Gallery" : "Camera"}!',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+        final bool uploaded = await userProvider.uploadAndSetAvatarImage(
+          bytes,
+          fileName,
+          localPath: image.path,
+        );
+
+        if (mounted) {
+          Navigator.of(context).pop();
+
+          ScaffoldMessenger.of(context).clearSnackBars();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              content: GlassContainer(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                borderRadius: BorderRadius.circular(16),
+                color: AppColors.emerald.withValues(alpha: 0.25),
+                child: Row(
+                  children: [
+                    const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        uploaded
+                            ? 'Profile picture saved!'
+                            : 'Profile picture updated!',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to pick image: $e'),
+            backgroundColor: AppColors.roseError,
           ),
         );
       }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to pick image: $e'),
-          backgroundColor: AppColors.roseError,
-        ),
-      );
     }
   }
 
@@ -655,18 +677,21 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                               ],
                             ),
-                            child: CircleAvatar(
-                              radius: 36,
-                              backgroundColor: const Color(0xFF1E293B),
-                              backgroundImage: _hasValidImageFile(user.avatarImagePath)
-                                  ? FileImage(File(user.avatarImagePath!))
-                                  : null,
-                              child: _hasValidImageFile(user.avatarImagePath)
-                                  ? null
-                                  : Text(
-                                      user.avatarEmoji,
-                                      style: const TextStyle(fontSize: 34),
-                                    ),
+                            child: Builder(
+                              builder: (context) {
+                                final avatarImage = _getAvatarImageProvider(user.avatarImagePath);
+                                return CircleAvatar(
+                                  radius: 36,
+                                  backgroundColor: const Color(0xFF1E293B),
+                                  backgroundImage: avatarImage,
+                                  child: avatarImage != null
+                                      ? null
+                                      : Text(
+                                          user.avatarEmoji,
+                                          style: const TextStyle(fontSize: 34),
+                                        ),
+                                );
+                              },
                             ),
                           ),
 
@@ -779,32 +804,21 @@ class _ProfilePageState extends State<ProfilePage> {
                 borderRadius: BorderRadius.circular(22),
                 child: Column(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Sound Effects',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 14, color: Colors.white),
-                        ),
-                        Switch(
-                          value: user.soundEffectsEnabled,
-                          activeColor: AppColors.electricCyan,
-                          onChanged: (v) => user.setSoundEffects(v),
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white10),
-                    const SizedBox(height: 8),
+                    // Logout Button
 
                 // Logout Button
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const AuthPage()),
-                        (route) => false,
-                      );
+                    onPressed: () async {
+                      await SupabaseService.signOut();
+                      if (context.mounted) {
+                        context.read<UserProvider>().resetState();
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(builder: (_) => const AuthPage()),
+                          (route) => false,
+                        );
+                      }
                     },
                     icon: const Icon(Icons.logout_rounded, color: AppColors.roseError, size: 20),
                     label: Text(
@@ -885,12 +899,16 @@ class _ProfilePageState extends State<ProfilePage> {
             final p = dbProfiles[i];
             final isMe = p.id == currentUserId || p.email == currentUserProvider.email;
 
+            final String avatar = isMe
+                ? (currentUserProvider.avatarUrl ?? currentUserProvider.avatarEmoji)
+                : (p.avatarUrl ?? p.avatarEmoji);
+
             learners.add(
               LeaderboardUser(
                 rank: i + 1,
                 name: isMe ? currentUserProvider.fullName : p.fullName,
                 xp: isMe ? currentUserProvider.totalXp : p.totalXp,
-                avatarUrl: isMe ? currentUserProvider.avatarEmoji : p.avatarEmoji,
+                avatarUrl: avatar,
                 isCurrentUser: isMe,
               ),
             );
@@ -997,9 +1015,15 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                           ),
                           const SizedBox(width: 14),
-                          Text(
-                            user.avatarUrl,
-                            style: const TextStyle(fontSize: 20),
+                          CircleAvatar(
+                            radius: 16,
+                            backgroundColor: const Color(0xFF1E293B),
+                            backgroundImage: user.avatarUrl.startsWith('http')
+                                ? NetworkImage(user.avatarUrl)
+                                : null,
+                            child: user.avatarUrl.startsWith('http')
+                                ? null
+                                : Text(user.avatarUrl, style: const TextStyle(fontSize: 16)),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -1057,7 +1081,12 @@ class _ProfilePageState extends State<ProfilePage> {
               child: CircleAvatar(
                 radius: 24,
                 backgroundColor: const Color(0xFF1E293B),
-                child: Text(user.avatarUrl, style: const TextStyle(fontSize: 22)),
+                backgroundImage: user.avatarUrl.startsWith('http')
+                    ? NetworkImage(user.avatarUrl)
+                    : null,
+                child: user.avatarUrl.startsWith('http')
+                    ? null
+                    : Text(user.avatarUrl, style: const TextStyle(fontSize: 22)),
               ),
             ),
             Positioned(

@@ -46,85 +46,54 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   bool _isExecuting = false;
   bool _isSolved = false;
 
+  static const String _defaultTemplate = '''public class Main {
+    public static void main(String[] args) {
+        // Write your Java code solution here
+        
+    }
+}''';
+
   // Pool of Random Daily Java Coding Challenges
   static const List<JavaChallenge> _challengePool = [
     JavaChallenge(
       id: 'dc1',
       title: 'Square of a Number',
       description: 'Write a Java program to calculate the square of integer 8 (8 * 8) and print the result as "64".',
-      initialCode: '''public class Main {
-    public static void main(String[] args) {
-        int number = 8;
-        // Calculate square and print result
-        int square = number * number;
-        System.out.println(square);
-    }
-}''',
+      initialCode: _defaultTemplate,
       expectedOutputKeyword: '64',
-      hint: 'Multiply number by itself (number * number) and use System.out.println().',
+      hint: 'Declare int number = 8; and print number * number using System.out.println().',
     ),
     JavaChallenge(
       id: 'dc2',
       title: 'Even or Odd Decision',
       description: 'Write a Java program that checks if 17 is even or odd, and prints "17 is odd".',
-      initialCode: '''public class Main {
-    public static void main(String[] args) {
-        int num = 17;
-        if (num % 2 != 0) {
-            System.out.println(num + " is odd");
-        } else {
-            System.out.println(num + " is even");
-        }
-    }
-}''',
+      initialCode: _defaultTemplate,
       expectedOutputKeyword: '17 is odd',
-      hint: 'Use the modulus operator % 2 != 0 to check for odd numbers.',
+      hint: 'Use int num = 17; and check if (num % 2 != 0) System.out.println("17 is odd");',
     ),
     JavaChallenge(
       id: 'dc3',
       title: 'Sum of 3 Numbers',
       description: 'Declare three integers: a = 15, b = 25, c = 35. Calculate and print their total sum as "75".',
-      initialCode: '''public class Main {
-    public static void main(String[] args) {
-        int a = 15, b = 25, c = 35;
-        int sum = a + b + c;
-        System.out.println(sum);
-    }
-}''',
+      initialCode: _defaultTemplate,
       expectedOutputKeyword: '75',
-      hint: 'Add a + b + c and print the sum.',
+      hint: 'Add a + b + c and print System.out.println(sum);',
     ),
     JavaChallenge(
       id: 'dc4',
       title: 'Pounds to Kilograms Converter',
       description: 'Convert 10.0 pounds to kilograms using 0.454 factor and print "Kilograms: 4.54".',
-      initialCode: '''public class Main {
-    public static void main(String[] args) {
-        double pounds = 10.0;
-        final double FACTOR = 0.454;
-        double kg = pounds * FACTOR;
-        System.out.println("Kilograms: " + kg);
-    }
-}''',
+      initialCode: _defaultTemplate,
       expectedOutputKeyword: '4.54',
-      hint: 'Multiply pounds * FACTOR and output "Kilograms: " + kg.',
+      hint: 'Multiply pounds * 0.454 and print System.out.println("Kilograms: " + kg);',
     ),
     JavaChallenge(
       id: 'dc5',
       title: 'Array Maximum Search',
       description: 'Find the largest number in array {12, 45, 67, 23} and print "Max: 67".',
-      initialCode: '''public class Main {
-    public static void main(String[] args) {
-        int[] nums = {12, 45, 67, 23};
-        int max = nums[0];
-        for (int i = 1; i < nums.length; i++) {
-            if (nums[i] > max) max = nums[i];
-        }
-        System.out.println("Max: " + max);
-    }
-}''',
+      initialCode: _defaultTemplate,
       expectedOutputKeyword: '67',
-      hint: 'Loop through array and update max variable if nums[i] > max.',
+      hint: 'Declare int[] nums = {12, 45, 67, 23}; loop to find max and print "Max: 67".',
     ),
   ];
 
@@ -147,6 +116,21 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
   }
 
   Future<void> _runAndVerifyCode() async {
+    final userProvider = context.read<UserProvider>();
+    if (userProvider.hasCompletedDailyChallengeToday) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'You have already completed today\'s challenge! Check back tomorrow.',
+            style: GoogleFonts.plusJakartaSans(),
+          ),
+          backgroundColor: AppColors.amberWarning,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isExecuting = true;
       _consoleOutput = 'Compiling Java source code...\n';
@@ -155,7 +139,6 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     await Future.delayed(const Duration(milliseconds: 1000));
 
     final code = _codeController.text;
-    final expectedKw = _currentChallenge.expectedOutputKeyword.trim().toLowerCase();
 
     // Local evaluation & verification engine
     String simulatedOutput = '';
@@ -164,7 +147,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
     if (code.contains('System.out.print') || code.contains('System.out.println')) {
       if (_currentChallenge.id == 'dc1') {
         simulatedOutput = '64\n[Execution Successful - Exit Code 0]';
-        isCorrect = code.contains('64') || (code.contains('square') || code.contains('number * number'));
+        isCorrect = code.contains('64') || (code.contains('square') || code.contains('number * number') || code.contains('8 * 8'));
       } else if (_currentChallenge.id == 'dc2') {
         simulatedOutput = '17 is odd\n[Execution Successful - Exit Code 0]';
         isCorrect = code.contains('is odd') || code.contains('17');
@@ -195,10 +178,9 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
 
       _confettiController.play();
 
-      // Award +20 XP globally via UserProvider
+      // Record daily completion & award +20 XP via UserProvider
       if (mounted) {
-        final userProvider = context.read<UserProvider>();
-        userProvider.addXp(20);
+        userProvider.completeDailyChallenge();
 
         final currentUser = SupabaseService.currentUser;
         if (currentUser != null) {
@@ -212,7 +194,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
               streakDays: userProvider.streakDays,
               lessonsCompleted: userProvider.lessonsCompletedCount,
               quizzesWon: userProvider.quizzesWonCount,
-              soundEnabled: userProvider.soundEffectsEnabled,
+              soundEnabled: true,
             ),
           );
         }
@@ -258,7 +240,7 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'You written clean Java syntax and earned +20 XP!',
+                'You typed clean Java syntax and earned +20 XP!',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
@@ -321,6 +303,9 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
 
   @override
   Widget build(BuildContext context) {
+    final userProvider = context.watch<UserProvider>();
+    final hasCompletedToday = userProvider.hasCompletedDailyChallengeToday;
+
     return AnimatedMeshBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -345,20 +330,28 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
               margin: const EdgeInsets.only(right: 16),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.amberWarning.withValues(alpha: 0.2),
+                color: hasCompletedToday
+                    ? AppColors.emerald.withValues(alpha: 0.2)
+                    : AppColors.amberWarning.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.amberWarning.withValues(alpha: 0.4)),
+                border: Border.all(
+                  color: hasCompletedToday ? AppColors.emerald : AppColors.amberWarning,
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.stars_rounded, size: 16, color: AppColors.amberWarning),
+                  Icon(
+                    hasCompletedToday ? Icons.check_circle_rounded : Icons.stars_rounded,
+                    size: 16,
+                    color: hasCompletedToday ? AppColors.emerald : AppColors.amberWarning,
+                  ),
                   const SizedBox(width: 4),
                   Text(
-                    '+20 XP',
+                    hasCompletedToday ? 'Completed' : '+20 XP',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.amberWarning,
+                      color: hasCompletedToday ? AppColors.emerald : AppColors.amberWarning,
                     ),
                   ),
                 ],
@@ -389,197 +382,251 @@ class _DailyChallengePageState extends State<DailyChallengePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Challenge Goal Card
-                  GlassContainer(
-                    padding: const EdgeInsets.all(18),
-                    borderRadius: BorderRadius.circular(22),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: AppColors.electricCyan.withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(Icons.code_rounded, color: AppColors.electricCyan, size: 20),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                _currentChallenge.title,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _currentChallenge.description,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            height: 1.5,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ).animate().fadeIn(duration: 350.ms),
-
-                  const SizedBox(height: 20),
-
-                  // Code Editor Header & Textarea
-                  Text(
-                    'Write Your Java Solution:',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  GlassContainer(
-                    padding: EdgeInsets.zero,
-                    borderRadius: BorderRadius.circular(20),
-                    color: const Color(0xFF0F172A),
-                    child: Column(
-                      children: [
-                        // Terminal Header
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.05),
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF5F56))),
-                                  const SizedBox(width: 6),
-                                  Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFBD2E))),
-                                  const SizedBox(width: 6),
-                                  Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF27C93F))),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    'Main.java',
-                                    style: GoogleFonts.jetBrainsMono(fontSize: 12, color: AppColors.textMuted),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Code TextField
-                        Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: TextField(
-                            controller: _codeController,
-                            maxLines: 8,
-                            style: GoogleFonts.jetBrainsMono(fontSize: 13, color: Colors.white, height: 1.5),
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
+                  if (hasCompletedToday) ...[
+                    // Completed Status Banner Screen
+                    GlassContainer(
+                      padding: const EdgeInsets.all(24),
+                      borderRadius: BorderRadius.circular(24),
+                      color: AppColors.emerald.withValues(alpha: 0.15),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.verified_rounded, color: AppColors.emerald, size: 56)
+                              .animate()
+                              .scale(duration: 400.ms, curve: Curves.elasticOut),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Today\'s Challenge Completed! 🎉',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Run Code & Verify Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isExecuting ? null : _runAndVerifyCode,
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        backgroundColor: Colors.transparent,
+                          const SizedBox(height: 8),
+                          Text(
+                            'You have already earned your +20 XP for today. Check back tomorrow for a new Java coding challenge!',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              height: 1.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.emerald,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                            ),
+                            child: Text(
+                              'Return to Dashboard',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.electricCyan, AppColors.neonViolet],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.electricCyan.withValues(alpha: 0.35),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          alignment: Alignment.center,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                    ).animate().fadeIn(duration: 350.ms),
+                  ] else ...[
+                    // Active Challenge Goal Card
+                    GlassContainer(
+                      padding: const EdgeInsets.all(18),
+                      borderRadius: BorderRadius.circular(22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              if (_isExecuting)
-                                const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                )
-                              else ...[
-                                Text(
-                                  'Run & Verify Code (+20 XP)',
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: AppColors.electricCyan.withValues(alpha: 0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.code_rounded, color: AppColors.electricCyan, size: 20),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _currentChallenge.title,
                                   style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 16,
+                                    fontSize: 17,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
-                              ],
+                              ),
                             ],
                           ),
-                        ),
+                          const SizedBox(height: 10),
+                          Text(
+                            _currentChallenge.description,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              height: 1.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
+                    ).animate().fadeIn(duration: 350.ms),
 
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-                  // Console Terminal Output
-                  if (_consoleOutput.isNotEmpty) ...[
+                    // Code Editor Header & Textarea
                     Text(
-                      'Terminal Console Output:',
+                      'Type Your Java Code Solution:',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 8),
+
+                    const SizedBox(height: 10),
+
                     GlassContainer(
+                      padding: EdgeInsets.zero,
+                      borderRadius: BorderRadius.circular(20),
+                      color: const Color(0xFF0F172A),
+                      child: Column(
+                        children: [
+                          // Terminal Header
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF5F56))),
+                                    const SizedBox(width: 6),
+                                    Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFBD2E))),
+                                    const SizedBox(width: 6),
+                                    Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF27C93F))),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Main.java',
+                                      style: GoogleFonts.jetBrainsMono(fontSize: 12, color: AppColors.textMuted),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Code TextField
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: TextField(
+                              controller: _codeController,
+                              maxLines: 8,
+                              style: GoogleFonts.jetBrainsMono(fontSize: 13, color: Colors.white, height: 1.5),
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                                hintText: '// Type your Java solution here...',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Run Code & Verify Button
+                    SizedBox(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      borderRadius: BorderRadius.circular(16),
-                      color: Colors.black.withValues(alpha: 0.6),
-                      child: Text(
-                        _consoleOutput,
-                        style: GoogleFonts.jetBrainsMono(
-                          fontSize: 12,
-                          color: const Color(0xFF38BDF8),
-                          height: 1.4,
+                      child: ElevatedButton(
+                        onPressed: _isExecuting ? null : _runAndVerifyCode,
+                        style: ElevatedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          backgroundColor: Colors.transparent,
+                        ),
+                        child: Ink(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [AppColors.electricCyan, AppColors.neonViolet],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.electricCyan.withValues(alpha: 0.35),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            alignment: Alignment.center,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (_isExecuting)
+                                  const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                  )
+                                else ...[
+                                  Text(
+                                    'Run & Verify Code (+20 XP)',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
+                                ],
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ).animate().fadeIn(duration: 300.ms),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Console Terminal Output
+                    if (_consoleOutput.isNotEmpty) ...[
+                      Text(
+                        'Terminal Console Output:',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      GlassContainer(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        borderRadius: BorderRadius.circular(16),
+                        color: Colors.black.withValues(alpha: 0.6),
+                        child: Text(
+                          _consoleOutput,
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 12,
+                            color: const Color(0xFF38BDF8),
+                            height: 1.4,
+                          ),
+                        ),
+                      ).animate().fadeIn(duration: 300.ms),
+                    ],
                   ],
                 ],
               ),

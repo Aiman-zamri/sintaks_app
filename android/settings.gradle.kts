@@ -1,3 +1,11 @@
+try {
+    val pe = Class.forName("java.lang.ProcessEnvironment")
+    val env = pe.getDeclaredField("theEnvironment").apply { isAccessible = true }.get(null) as MutableMap<String, String>
+    env.remove("ANDROID_PREFS_ROOT")
+    val ciEnv = pe.getDeclaredField("theCaseInsensitiveEnvironment").apply { isAccessible = true }.get(null) as MutableMap<String, String>
+    ciEnv.remove("ANDROID_PREFS_ROOT")
+} catch (_: Throwable) {}
+
 pluginManagement {
     val flutterSdkPath =
         run {
@@ -19,8 +27,8 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.1.0" apply false
-    id("org.jetbrains.kotlin.android") version "2.4.0" apply false
+    id("com.android.application") version "8.11.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
 }
 
 include(":app")
